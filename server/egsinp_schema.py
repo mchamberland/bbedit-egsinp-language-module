@@ -163,7 +163,9 @@ class Schema:
         if not found:
             if library:
                 return None     # a library without definitions
-            found = local or self.any_library[kind]
+            # A file to include can have this block at the top. A definition for
+            # the top only has the inputs that an application adds.
+            found = (local if parent.parent else None) or self.any_library[kind]
         if not local:
             return found
         pair = (id(found), id(local))

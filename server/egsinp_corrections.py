@@ -42,6 +42,15 @@ LIBRARY_INPUTS = {
 BLOCK_INPUTS = {
     "mymediumname": [single("density correction file", "The name of a density correction file."
                             " It is added by egs_view, not by the definitions.")],
+    # Read by EGS_BaseGeometry, for all the geometries
+    "geometry": [
+        single("boundary tolerance", "The distance, in cm, within which a point is taken to be"
+               " on a boundary."),
+        single("set relative density", "A region or the first and last regions, then their density"
+               " relative to that of the medium."),
+        single("set B scaling", "A region or the first and last regions, then the scaling factor"
+               " of their magnetic field."),
+    ],
 }
 
 # Blocks that the code reads inside other ones: (library, block) -> blocks
@@ -51,6 +60,20 @@ LIBRARY_BLOCKS = {
         "inputs": [single("translation", "The translation: x, y and z."),
                    single("rotation vector", "A vector that is rotated onto the z axis."),
                    single("rotation", "2 or 3 rotation angles, or 9 values of a rotation matrix.")],
+    }],
+}
+
+# The same, for all the libraries of a kind: kind -> blocks
+KIND_BLOCKS = {
+    "geometry": [{
+        "title": "replica", "depends": [], "blocks": [],
+        "inputs": [single("type", "How the copies are placed.", ["line", "rotation"]),
+                   single("number of copies", "The number of copies."),
+                   single("translation delta", "For a line: the translation between copies."),
+                   single("first translation", "For a line: the translation of the first copy."),
+                   single("rotation axis", "For a rotation: the axis."),
+                   single("rotation delta", "For a rotation: the angle between copies."),
+                   single("first rotation", "For a rotation: the angle of the first copy.")],
     }],
 }
 
@@ -80,6 +103,8 @@ def correct(section, block, application=None, top=True):
     titles = {key(b["title"]) for b in block["blocks"]}
     block["blocks"] += [deepcopy(b) for b in LIBRARY_BLOCKS.get((section["library"], title), [])
                         if key(b["title"]) not in titles]
+    if section["kind"] == "library" and top:
+        block["blocks"] += deepcopy(KIND_BLOCKS.get(title, []))
     for child in block["blocks"]:
         # addRngDefinitionBlock adds the inputs to the block around the one
         # that it creates

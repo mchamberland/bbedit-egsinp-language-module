@@ -119,6 +119,24 @@ class Checks(unittest.TestCase):
     simulation geometry = all""")
         self.assertEqual(messages(text), [])
 
+    def test_shape_to_include(self):
+        # A shape in a file of its own, for another file to include
+        text = ":start shape:\n type = cylinder\n radius = 0.04\n height = 0.45\n:stop shape:\n"
+        self.assertEqual(messages(text), [])
+        self.assertEqual(messages(text.replace("radius", "raduis")),
+                         ["Unknown input 'raduis' in 'shape'. Closest match: 'radius'"])
+
+    def test_inputs_of_all_geometries(self):
+        new = """radii = 0.5
+        boundary tolerance = 1e-5
+        set relative density = 0 1.1
+        :start replica:
+            type = line
+            number of copies = 2
+            translation delta = 1 0 0
+        :stop replica:"""
+        self.assertEqual(messages(GOOD.replace("radii = 0.5", new)), [])
+
     def test_other_formats(self):
         self.assertEqual(messages(":start I/O control:\n foo = 1\n:stop I/O control:\n"), [])
 
