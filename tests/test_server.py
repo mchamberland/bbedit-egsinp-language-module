@@ -11,6 +11,9 @@ sys.path.insert(0, str(ROOT / "server"))
 
 from egsinp_checks import check  # noqa: E402
 from egsinp_completion import complete, describe  # noqa: E402
+from egsinp_format import FormatError, indent, uses_tabs  # noqa: E402
+from egsinp_navigation import (RenameError, find_definitions, find_references,  # noqa: E402
+                               rename, renameable, symbols)
 from egsinp_parser import parse  # noqa: E402
 from egsinp_schema import Schema  # noqa: E402
 
@@ -193,6 +196,97 @@ class Completion(unittest.TestCase):
         self.assertIsNone(describe(GOOD, 0, SCHEMA))
 
 
+class Navigation(unittest.TestCase):
+    LOOP = """\
+:start input loop:
+    loop count = 2
+    loop variable = 0 i 1 1
+    :start geometry:
+        name = ball_$(i)
+    :stop geometry:
+:stop input loop:
+:start geometry:
+    name = all
+    geometries = ball_1 ball_2
+:stop geometry:
+"""
+
+    def test_definition(self):
+        (path, _, start, end), = find_definitions(GOOD, GOOD.rindex("phantom"), ".")
+        self.assertIsNone(path)
+        self.assertEqual((start, GOOD[start:end]), (GOOD.index("phantom"), "phantom"))
+
+    def test_definition_in_loop(self):
+        (_, _, start, end), = find_definitions(self.LOOP, self.LOOP.index("ball_2"), ".")
+        self.assertEqual(self.LOOP[start:end], "ball_$(i)")
+
+    def test_definition_in_included_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            part = Path(folder, "part.geom")
+            part.write_text(":start geometry:\n name = other\n:stop geometry:\n")
+            text = "include file = part.geom\nsimulation geometry = other\n"
+            (path, content, start, end), = find_definitions(text, text.index("other"), folder)
+            self.assertEqual((path, content[start:end]), (str(part), "other"))
+            self.assertEqual(find_definitions(text, 18, folder)[0][0], str(part))
+
+    def test_references(self):
+        places = find_references(GOOD, GOOD.index("phantom"))
+        self.assertEqual([GOOD[a:b] for a, b in places], ["phantom", "phantom"])
+        self.assertEqual(len(find_references(GOOD, GOOD.index("phantom"), False)), 1)
+        self.assertEqual(find_references(GOOD, GOOD.index("radii")), [])
+
+    def test_kinds_are_separate(self):
+        text = (":start source:\n name = a\n:stop source:\n:start geometry:\n name = a\n"
+                ":stop geometry:\nsimulation source = a\nsimulation geometry = a\n")
+        self.assertEqual(find_references(text, text.index("a\n")),
+                         [(text.index("a\n"), text.index("a\n") + 1),
+                          (text.index("source = a") + 9, text.index("source = a") + 10)])
+
+    def test_rename(self):
+        self.assertEqual(len(rename(GOOD, GOOD.index("phantom"), "water")), 2)
+        for new in ("", "a b", "a,b", "ball"):
+            with self.assertRaises(RenameError):
+                rename(GOOD, GOOD.index("phantom"), new)
+
+    def test_not_renameable(self):
+        for text, name in ((self.LOOP, "ball_1"), (self.LOOP, "ball_$"), (GOOD, "radii")):
+            with self.assertRaises(RenameError):
+                renameable(text, text.index(name))
+
+    def test_symbols(self):
+        (name, title, *_, children), = symbols(GOOD)
+        self.assertEqual(name, "geometry definition")
+        self.assertEqual([c[:2] for c in children], [("phantom", "geometry"), ("ball", "GEOMETRY")])
+
+
+class Format(unittest.TestCase):
+    @staticmethod
+    def apply(text, *options):
+        for start, end, new in reversed(indent(text, *options)):
+            text = text[:start] + new + text[end:]
+        return text
+
+    def test_indent(self):
+        flat = "\n".join(line.lstrip() for line in GOOD.split("\n"))
+        flat = flat.replace("\n0, 1", "\n           0, 1")
+        self.assertEqual(self.apply(flat), GOOD)
+        self.assertEqual(self.apply(GOOD), GOOD)
+
+    def test_tabs_and_comments(self):
+        text = ":start a:\n# off = 1\n  # note\n  b = 1\n/* x\n  y */\n:stop a:\n"
+        self.assertEqual(self.apply(text, "\t"),
+                         ":start a:\n# off = 1\n\t# note\n\tb = 1\n/* x\n  y */\n:stop a:\n")
+
+    def test_uses_tabs(self):
+        self.assertFalse(uses_tabs("a\n  b\n  c\n\td\n", True))
+        self.assertTrue(uses_tabs("a\n\tb\n", False))
+        self.assertTrue(uses_tabs("a\nb\n", True))
+
+    def test_unbalanced(self):
+        with self.assertRaises(FormatError):
+            indent(":start a:\n")
+
+
 class Protocol(unittest.TestCase):
     def test_session(self):
         uri = "file:///tmp/egs_brachy/a%20file.egsinp"
@@ -204,6 +298,11 @@ class Protocol(unittest.TestCase):
             {"id": 2, "method": "textDocument/completion",
              "params": {"textDocument": {"uri": uri}, "position": {"line": 3, "character": 4}}},
             {"id": 3, "method": "textDocument/unknown", "params": {}},
+            {"id": 5, "method": "textDocument/formatting",
+             "params": {"textDocument": {"uri": uri}, "options": {"tabSize": 2, "insertSpaces": True}}},
+            {"id": 6, "method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": uri}}},
+            {"id": 7, "method": "textDocument/prepareRename",
+             "params": {"textDocument": {"uri": uri}, "position": {"line": 2, "character": 5}}},
             {"id": 4, "method": "shutdown"},
         ]
         process = subprocess.Popen([str(ROOT / "server/egsinp-ls")], stdin=subprocess.PIPE,
@@ -214,7 +313,7 @@ class Protocol(unittest.TestCase):
             process.stdin.write(b"Content-Length: %d\r\n\r\n" % len(data) + data)
         process.stdin.flush()
         answers = {}
-        while len(answers) < 5:
+        while len(answers) < 8:
             length = int(process.stdout.readline().split(b":")[1])
             process.stdout.readline()
             message = json.loads(process.stdout.read(length))
@@ -229,6 +328,11 @@ class Protocol(unittest.TestCase):
         self.assertIn("ncase", labels)
         self.assertIn("egsdat file format", labels)     # of egs_brachy
         self.assertEqual(answers[3]["error"]["code"], -32601)
+        self.assertEqual(answers[5]["result"], [
+            {"range": {"start": {"line": 2, "character": 0}, "end": {"line": 2, "character": 4}},
+             "newText": "  "}])
+        self.assertEqual(answers[6]["result"][0]["name"], "run control")
+        self.assertEqual(answers[7]["error"]["code"], -32803)
         problems = answers["textDocument/publishDiagnostics"]["params"]["diagnostics"]
         typo = [p for p in problems if "ncse" in p["message"]][0]
         self.assertEqual(typo["range"], {"start": {"line": 2, "character": 4},

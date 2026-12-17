@@ -3,6 +3,7 @@ import re
 
 from egsinp_checks import REFERENCES, defined_names
 from egsinp_corrections import OPEN_VALUES
+from egsinp_format import uses_tabs
 from egsinp_parser import header_application, key, parse, strip_comments
 from egsinp_schema import LOOP_INPUTS, satisfied
 
@@ -40,7 +41,7 @@ def complete(text, offset, schema):
     document = parse(text[:line_start] + " " * (line_end - line_start) + text[line_end:])
     block = innermost(document.root, offset)
     indent = re.match(r"[ \t]*", prefix).group()
-    unit = "\t" if "\t" in indent else "    "
+    unit = "\t" if uses_tabs(text, False) else "    "
     start = line_start + len(indent)
 
     if "=" in prefix:

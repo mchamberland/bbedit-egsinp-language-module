@@ -13,6 +13,10 @@ The server:
 - Marks unbalanced blocks, unknown blocks and inputs, missing required inputs, values that are not allowed, and names of geometries and sources that are not defined.
 - Completes blocks, inputs, values and the names of geometries and sources. It suggests only what fits: the inputs of the block's `library`, and those whose conditions are met. It leaves out the inputs of other applications if the file [names its application](#the-server), or is in a folder such as `egs_brachy`.
 - Describes the input at the cursor.
+- Goes to the definition of a geometry or source, also in an included file, or opens the included file.
+- Finds and renames a geometry or source in the file. Files that include it, or that it includes, are not changed.
+- Lists the blocks of the file as symbols.
+- Indents the file, or the selection, by the depth of the blocks. Continued lines move with the first one, and comments at the start of a line stay there. It uses tabs or spaces like the rest of the file.
 
 ## Install
 
