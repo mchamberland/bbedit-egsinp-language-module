@@ -1,4 +1,4 @@
-{"source": "nrc-cnrc/EGSnrc PR 1517 f10bdcce1", "sections": [
+{"source": "nrc-cnrc/EGSnrc PR 1517 f10bdcce1 merged with PR 1532 91c0d8b3c", "sections": [
   {"library": "common", "kind": "common", "blocks": [
     {"title": "MC transport parameter", "depends": [],
      "inputs": [
@@ -9,11 +9,11 @@
       {"tag": "XIMAX", "required": false, "values": [], "depends": [], "description": "Maximum first GS moment per step. Defaults to 0.5, maximum value is 1."},
       {"tag": "Boundary crossing algorithm", "required": false, "values": ["exact", "PRESTA-I"], "depends": [], "description": "Defaults to exact"},
       {"tag": "Skin depth for BCA", "required": false, "values": [], "depends": [], "description": "The distance from a boundary to turn on electron single scattering, in mean free paths of the current medium. Set to a very large value to do a single scattering simulation. Defaults to 3 for exact boundary crossing"},
-      {"tag": "Electron-step algorithm", "required": false, "values": ["PRESTA_II", "PRESTA_I"], "depends": [], "description": "Defaults to PRESTA-II"},
+      {"tag": "Electron-step algorithm", "required": false, "values": ["PRESTA-II", "PRESTA-I"], "depends": [], "description": "Defaults to PRESTA-II"},
       {"tag": "Spin effects", "required": false, "values": ["On", "Off"], "depends": [], "description": "Includes relativistic spin effects in electron scattering (On is highly recommended). Defaults to On"},
       {"tag": "Brems angular sampling", "required": false, "values": ["KM", "Simple"], "depends": [], "description": "Defaults to KM"},
-      {"tag": "Brems cross sections", "required": false, "values": ["BH", "NIST"], "depends": [], "description": "Defaults to BH"},
-      {"tag": "Pair angular sampling", "required": false, "values": ["Simple", "Off", "KM"], "depends": [], "description": "Defaults to Simple"},
+      {"tag": "Brems cross sections", "required": false, "values": ["BH", "NIST", "NRC"], "depends": [], "description": "Defaults to BH"},
+      {"tag": "Pair angular sampling", "required": false, "values": ["Simple", "Off", "KM", "Uniform", "Blend"], "depends": [], "description": "Defaults to Simple"},
       {"tag": "Pair cross sections", "required": false, "values": ["BH", "NRC"], "depends": [], "description": "Defaults to BH. Use NRC at low energies to consider asymmetry in positron-electron energy distribution."},
       {"tag": "Triplet production", "required": false, "values": ["On", "Off"], "depends": [], "description": "Defaults to On"},
       {"tag": "Electron Impact Ionization", "required": false, "values": ["On", "Off", "casnati", "kolbenstvedt", "gryzinski"], "depends": [], "description": "For more accurate kV x-ray simulations, turn this on. Defaults to Off"},
@@ -21,8 +21,8 @@
       {"tag": "Radiative Compton corrections", "required": false, "values": ["On", "Off"], "depends": [], "description": "Defaults to Off"},
       {"tag": "Rayleigh scattering", "required": false, "values": ["On", "Off", "custom"], "depends": [], "description": "Defaults to Off"},
       {"tag": "Photoelectron angular sampling", "required": false, "values": ["On", "Off"], "depends": [], "description": "Defaults to On"},
-      {"tag": "Atomic relaxations", "required": false, "values": ["On", "Off"], "depends": [], "description": "Defaults to on"},
-      {"tag": "Photon cross sections", "required": false, "values": ["si", "epdl", "xcom"], "depends": [], "description": "Defaults to xcom, can also be user-supplied"},
+      {"tag": "Atomic relaxations", "required": false, "values": ["On", "Off", "eadl", "simple"], "depends": [], "description": "Defaults to on"},
+      {"tag": "Photon cross sections", "required": false, "values": ["si", "epdl", "xcom", "mcdf-xcom", "mcdf-epdl"], "depends": [], "description": "Defaults to xcom, can also be user-supplied"},
       {"tag": "Photon cross-sections output", "required": false, "values": ["On", "Off"], "depends": [], "description": "Defaults to Off"},
       {"tag": "Compton cross sections", "required": false, "values": [], "depends": [], "description": "User-supplied, Defaults to comp-xsections"},
       {"tag": "Photonuclear attenuation", "required": false, "values": ["On", "Off"], "depends": [], "description": "Defaults to Off"},
@@ -31,7 +31,7 @@
     {"title": "rng definition", "depends": [],
      "inputs": [
       {"tag": "type", "required": true, "values": ["ranmar", "xoshiro256++"], "depends": [], "description": "Algorithm used for RNG. Defaults to ranmar"},
-      {"tag": "initial seeds", "required": true, "values": [], "depends": [], "description": "Two integers that represent the inital seed. The same input file running on the same computer will give idential results for the same seeds, and statistically independent for different seeds. Parallel runs automatically vary the seeds for each job."},
+      {"tag": "initial seeds", "required": false, "values": [], "depends": [], "description": "Two integers that represent the inital seed. The same input file running on the same computer will give idential results for the same seeds, and statistically independent for different seeds. Parallel runs automatically vary the seeds for each job. Defaults to 1802 9373."},
       {"tag": "high resolution", "required": false, "values": ["No", "Yes"], "depends": [], "description": "Defaults to no. Microscale simulations may require high resolution RNG."}],
      "blocks": []},
     {"title": "run control", "depends": [],
@@ -80,12 +80,18 @@
       {"title": "calculation geometry", "depends": [],
        "inputs": [
         {"tag": "geometry name", "required": false, "values": [], "depends": [], "description": "The name of the geometry to use for this simulation (there may be many 'calculation geometry' input blocks)."},
-        {"tag": "calculation name", "required": true, "values": [], "depends": [], "description": "An arbitrary title or name to give to this simulation. Defaults to the geometry name."},
+        {"tag": "calculation name", "required": false, "values": [], "depends": [], "description": "An arbitrary title or name to give to this simulation. Defaults to the geometry name."},
         {"tag": "cavity regions", "required": false, "values": [], "depends": [], "description": "A list of regions that make up the cavity detector volume. Not needed for HVL calculations."},
         {"tag": "aperture regions", "required": false, "values": [], "depends": [], "description": "For FAC simulations, this is the list of region numbers that define the aperture."},
         {"tag": "cavity mass", "required": false, "values": [], "depends": [], "description": "The total mass of the cavity in grams. Not needed for HVL calculations."},
         {"tag": "charge regions", "required": false, "values": [], "depends": [], "description": "A list of regions in which to score the net charge. Not needed for HVL calculations."}],
-       "blocks": []},
+       "blocks": [
+        {"title": "transformation", "depends": [],
+         "inputs": [
+          {"tag": "translation", "required": false, "values": [], "depends": [], "description": "The x, y, z translation offsets in cm."},
+          {"tag": "rotation vector", "required": false, "values": [], "depends": [{"input": "rotation", "value": "", "not": true}], "description": "Defines a rotation which, when applied to the 3D vector defined by this input, transforms it into a vector along the positive z-axis."},
+          {"tag": "rotation", "required": false, "values": [], "depends": [{"input": "rotation vector", "value": "", "not": true}], "description": "2, 3 or 9 floating point numbers define a rotation. See the documentation for details."}],
+         "blocks": []}]},
       {"title": "fluence scoring", "depends": [],
        "inputs": [
         {"tag": "minimum energy", "required": false, "values": [], "depends": [], "description": "The minimum energy of the first energy bin."},
@@ -129,7 +135,7 @@
      "inputs": [
       {"tag": "library", "required": true, "values": ["egs_al_eq_ct_source"], "depends": [], "description": "The type of source, loaded by shared library in egs++/dso."},
       {"tag": "name", "required": true, "values": [], "depends": [], "description": "The user-declared unique name of this source. This is the name you may refer to elsewhere in the input file"},
-      {"tag": "charge", "required": true, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons."},
+      {"tag": "charge", "required": false, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons. Defaults to 0."},
       {"tag": "distance", "required": true, "values": [], "depends": [], "description": "The distance between the x-ray source and the middle of the CT gantry in cm."},
       {"tag": "collimation", "required": true, "values": [], "depends": [], "description": "The collimation of the CT fan beam in the center of the gantry along the patient axis in cm."},
       {"tag": "bowtie distribution", "required": true, "values": [], "depends": [], "description": "The filename of a file containing the bowtie angular distribution."},
@@ -193,10 +199,7 @@
          "inputs": [
           {"tag": "action", "required": false, "values": ["discover", "discover and correct volume", "discover and zero volume"], "depends": [], "description": "Optionally apply volume corrections or zero volumes. Defaults to Discover."},
           {"tag": "volume correction file", "required": false, "values": [], "depends": [], "description": "The path to a volume correction file to use instead of calculating volumes by sampling."},
-          {"tag": "density of random points (cm^-3)", "required": false, "values": [], "depends": [], "description": "Sampling density for volume corrections. Defaults to 1e8."},
-          {"tag": "type", "required": true, "values": ["ranmar", "xoshiro256++"], "depends": [], "description": "Algorithm used for RNG. Defaults to ranmar"},
-          {"tag": "initial seeds", "required": true, "values": [], "depends": [], "description": "Two integers that represent the inital seed. The same input file running on the same computer will give idential results for the same seeds, and statistically independent for different seeds. Parallel runs automatically vary the seeds for each job."},
-          {"tag": "high resolution", "required": false, "values": ["No", "Yes"], "depends": [], "description": "Defaults to no. Microscale simulations may require high resolution RNG."}],
+          {"tag": "density of random points (cm^-3)", "required": false, "values": [], "depends": [], "description": "Sampling density for volume corrections. Defaults to 1e8."}],
          "blocks": [
           {"title": "shape", "depends": [],
            "inputs": [
@@ -209,7 +212,7 @@
             {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
             {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
             {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-            {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+            {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
            "blocks": [
             {"title": "transformation", "depends": [],
              "inputs": [
@@ -218,7 +221,10 @@
               {"tag": "rotation", "required": false, "values": [], "depends": [{"input": "rotation vector", "value": "", "not": true}], "description": "2, 3 or 9 floating point numbers define a rotation. See the documentation for details."}],
              "blocks": []}]},
           {"title": "rng definition", "depends": [],
-           "inputs": [],
+           "inputs": [
+            {"tag": "type", "required": true, "values": ["ranmar", "xoshiro256++"], "depends": [], "description": "Algorithm used for RNG. Defaults to ranmar"},
+            {"tag": "initial seeds", "required": false, "values": [], "depends": [], "description": "Two integers that represent the inital seed. The same input file running on the same computer will give idential results for the same seeds, and statistically independent for different seeds. Parallel runs automatically vary the seeds for each job. Defaults to 1802 9373."},
+            {"tag": "high resolution", "required": false, "values": ["No", "Yes"], "depends": [], "description": "Defaults to no. Microscale simulations may require high resolution RNG."}],
            "blocks": []}]}]}]}]},
   {"library": "egs_beam_source", "kind": "library", "blocks": [
     {"title": "source", "depends": [],
@@ -256,7 +262,7 @@
       {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "box size", "required": false, "values": [], "depends": [], "description": "One or three numbers. The sidelength for a cube, or the x, y and z sidelengths."}],
      "blocks": [
       {"title": "transformation", "depends": [],
@@ -451,7 +457,7 @@
       {"tag": "box size", "required": true, "values": [], "depends": [{"input": "type", "value": "box", "not": false}], "description": "The side lengths of the box, in cm. Enter 1 number for a cube, or 3 numbers to denote the x, y, and z side lengths."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "radius", "required": false, "values": [], "depends": [], "description": "The radius of the circle."},
       {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The x, y midpoint of the circle, which is in the x-y plane located at z=0. Use an EGS_AffineTransform block to translate or rotate the shape."},
       {"tag": "inner radius", "required": false, "values": [], "depends": [], "description": "The inner radius, to define a ring. Points will only be sampled within the ring between the 'inner radius' and 'radius'."}],
@@ -472,7 +478,7 @@
       {"tag": "box size", "required": true, "values": [], "depends": [{"input": "type", "value": "box", "not": false}], "description": "The side lengths of the box, in cm. Enter 1 number for a cube, or 3 numbers to denote the x, y, and z side lengths."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "radius", "required": false, "values": [], "depends": [], "description": "The radius of the circle."},
       {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The x, y midpoint of the circle, which is in the x-y plane located at z=0. Use an EGS_AffineTransform block to translate or rotate the shape."},
       {"tag": "inner radius", "required": false, "values": [], "depends": [], "description": "The inner radius, to define a ring. Points will only be sampled within the ring between the 'inner radius' and 'radius'."}],
@@ -488,7 +494,7 @@
      "inputs": [
       {"tag": "library", "required": true, "values": ["egs_collimated_source"], "depends": [], "description": "The type of source, loaded by shared library in egs++/dso."},
       {"tag": "name", "required": true, "values": [], "depends": [], "description": "The user-declared unique name of this source. This is the name you may refer to elsewhere in the input file"},
-      {"tag": "charge", "required": true, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons."},
+      {"tag": "charge", "required": false, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons. Defaults to 0."},
       {"tag": "distance", "required": false, "values": [], "depends": [], "description": "The source-target minimum distance, used for weighting the final result. This input does not impact the physical positioning of the source in any way. See the documentation for details."}],
      "blocks": [
       {"title": "spectrum", "depends": [],
@@ -524,7 +530,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -543,7 +549,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -611,7 +617,7 @@
       {"tag": "radius", "required": true, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The radius of the sphere or cylinder, in cm."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The midpoint of the conical shell, (x, y, z). Defaults to '0 0 0'."}],
      "blocks": [
       {"title": "transformation", "depends": [],
@@ -638,7 +644,7 @@
       {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
       {"tag": "height", "required": true, "values": [], "depends": [], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [], "description": "A unit vector that defines the axis of the cylinder."}],
+      {"tag": "axis", "required": false, "values": [], "depends": [], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
      "blocks": [
       {"title": "transformation", "depends": [],
        "inputs": [
@@ -704,7 +710,7 @@
       {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
      "blocks": [
       {"title": "transformation", "depends": [],
        "inputs": [
@@ -723,7 +729,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -758,7 +764,7 @@
       {"tag": "radius", "required": true, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The radius of the sphere or cylinder, in cm."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "halfaxis", "required": true, "values": [], "depends": [], "description": "The two half axis of the ellipse."},
       {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The midpoint of the ellipse, (x, y). Defaults to '0 0'."}],
      "blocks": [
@@ -816,7 +822,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -874,7 +880,7 @@
      "inputs": [
       {"tag": "library", "required": true, "values": ["egs_fano_source"], "depends": [], "description": "The type of source, loaded by shared library in egs++/dso."},
       {"tag": "name", "required": true, "values": [], "depends": [], "description": "The user-declared unique name of this source. This is the name you may refer to elsewhere in the input file"},
-      {"tag": "charge", "required": true, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons."},
+      {"tag": "charge", "required": false, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons. Defaults to 0."},
       {"tag": "geometry", "required": true, "values": [], "depends": [], "description": "The name of a predefined geometry"},
       {"tag": "max mass density", "required": true, "values": [], "depends": [], "description": "The maximum mass density within the geometry"}],
      "blocks": [
@@ -911,7 +917,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -967,7 +973,7 @@
      "inputs": [
       {"tag": "library", "required": true, "values": ["egs_focal_spot_source"], "depends": [], "description": "The type of source, loaded by shared library in egs++/dso."},
       {"tag": "name", "required": true, "values": [], "depends": [], "description": "The user-declared unique name of this source. This is the name you may refer to elsewhere in the input file"},
-      {"tag": "charge", "required": true, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons."},
+      {"tag": "charge", "required": false, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons. Defaults to 0."},
       {"tag": "z position", "required": true, "values": [], "depends": [], "description": "The z position of the source"},
       {"tag": "spatial spread x", "required": true, "values": [], "depends": [], "description": "The standard deviation of the source along x"},
       {"tag": "spatial spread y", "required": true, "values": [], "depends": [], "description": "The standard deviation of the source along y"},
@@ -1035,7 +1041,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -1091,10 +1097,12 @@
      "inputs": [
       {"tag": "library", "required": true, "values": ["egs_isotropic_source"], "depends": [], "description": "The type of source, loaded by shared library in egs++/dso."},
       {"tag": "name", "required": true, "values": [], "depends": [], "description": "The user-declared unique name of this source. This is the name you may refer to elsewhere in the input file"},
-      {"tag": "charge", "required": true, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons."},
+      {"tag": "charge", "required": false, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons. Defaults to 0."},
       {"tag": "geometry", "required": false, "values": [], "depends": [], "description": "The name of a geometry, used for complex source shapes. Only particles generated inside the geometry or some of its regions are used."},
       {"tag": "region selection", "required": false, "values": ["IncludeAll", "ExcludeAll", "IncludeSelected", "ExcludeSelected"], "depends": [{"input": "geometry", "value": "", "not": false}], "description": "Include or exclude regions from the named geometry, to define a volume for source particle generation."},
       {"tag": "selected regions", "required": false, "values": [], "depends": [{"input": "region selection", "value": "IncludeSelected", "not": false}, {"input": "region selection", "value": "ExcludeSelected", "not": false}], "description": "If region selection = IncludeSelected or ExcludeSelected, then this is a list of the regions in the named geometry to include or exclude."},
+      {"tag": "medium selection", "required": false, "values": ["IncludeSelected", "ExcludeSelected"], "depends": [{"input": "geometry", "value": "", "not": false}], "description": "Include or exclude media of the named geometry, to define a volume for source particle generation. A region must match both the region selection and the medium selection."},
+      {"tag": "selected media", "required": false, "values": [], "depends": [{"input": "medium selection", "value": "IncludeSelected", "not": false}, {"input": "medium selection", "value": "ExcludeSelected", "not": false}], "description": "If medium selection = IncludeSelected or ExcludeSelected, then this is a list of the names of the media to include or exclude."},
       {"tag": "min theta", "required": false, "values": [], "depends": [], "description": "The minimum theta angle in degrees, to restrict the directions of source particles. Defaults to 0."},
       {"tag": "max theta", "required": false, "values": [], "depends": [], "description": "The maximum theta angle in degrees, to restrict the directions of source particles. Defaults to 180."},
       {"tag": "min phi", "required": false, "values": [], "depends": [], "description": "The minimum phi angle in degrees, to restrict the directions of source particles. Defaults to 0."},
@@ -1133,7 +1141,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -1192,7 +1200,7 @@
       {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "points", "required": true, "values": [], "depends": [], "description": "A list of 2D positions, at least 2 required. By default these are in the x-y plane at z=0; use a transformation to adjust."}],
      "blocks": [
       {"title": "transformation", "depends": [],
@@ -1260,7 +1268,7 @@
      "inputs": [
       {"tag": "library", "required": true, "values": ["egs_parallel_beam"], "depends": [], "description": "The type of source, loaded by shared library in egs++/dso."},
       {"tag": "name", "required": true, "values": [], "depends": [], "description": "The user-declared unique name of this source. This is the name you may refer to elsewhere in the input file"},
-      {"tag": "charge", "required": true, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons."},
+      {"tag": "charge", "required": false, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons. Defaults to 0."},
       {"tag": "direction", "required": true, "values": [], "depends": [], "description": "Direction of the beam, as a unit vector: 'ux uy uz'"}],
      "blocks": [
       {"title": "spectrum", "depends": [],
@@ -1296,7 +1304,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -1369,14 +1377,14 @@
     {"title": "shape", "depends": [],
      "inputs": [
       {"tag": "name", "required": false, "values": [], "depends": [], "description": "The user-declared name of this shape."},
-      {"tag": "library", "required": false, "values": ["egs_cylinder_shape"], "depends": [{"input": "type", "value": "", "not": true}], "description": "The type of shape, loaded by shared library in egs++/dso."},
+      {"tag": "library", "required": false, "values": ["egs_point_shape"], "depends": [{"input": "type", "value": "", "not": true}], "description": "The type of shape, loaded by shared library in egs++/dso."},
       {"tag": "type", "required": false, "values": ["point", "box", "sphere", "cylinder"], "depends": [{"input": "library", "value": "", "not": true}], "description": "The type of shape - this input includes only a small set of simple shapes. For more options, use the 'library' input instead."},
       {"tag": "box size", "required": true, "values": [], "depends": [{"input": "type", "value": "box", "not": false}], "description": "The side lengths of the box, in cm. Enter 1 number for a cube, or 3 numbers to denote the x, y, and z side lengths."},
       {"tag": "radius", "required": true, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The radius of the sphere or cylinder, in cm."},
       {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "position", "required": true, "values": [], "depends": [], "description": "The x, y, z position that the source will emit particles from."}],
      "blocks": [
       {"title": "transformation", "depends": [],
@@ -1390,7 +1398,7 @@
      "inputs": [
       {"tag": "library", "required": true, "values": ["egs_point_source"], "depends": [], "description": "The type of source, loaded by shared library in egs++/dso."},
       {"tag": "name", "required": true, "values": [], "depends": [], "description": "The user-declared unique name of this source. This is the name you may refer to elsewhere in the input file"},
-      {"tag": "charge", "required": true, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons."},
+      {"tag": "charge", "required": false, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons. Defaults to 0."},
       {"tag": "position", "required": true, "values": [], "depends": [], "description": "The position of the point source: 'x y z'"}],
      "blocks": [
       {"title": "spectrum", "depends": [],
@@ -1427,7 +1435,7 @@
       {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "points", "required": true, "values": [], "depends": [], "description": "A list of at least 3 2D points (at least 6 floating numbers). By default these are in the x-y plane at z=0; use a transformation to adjust."}],
      "blocks": [
       {"title": "transformation", "depends": [],
@@ -1479,7 +1487,7 @@
      "inputs": [
       {"tag": "library", "required": true, "values": ["egs_radionuclide_source"], "depends": [], "description": "The type of source, loaded by shared library in egs++/dso."},
       {"tag": "name", "required": true, "values": [], "depends": [], "description": "The user-declared unique name of this source. This is the name you may refer to elsewhere in the input file"},
-      {"tag": "charge", "required": true, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons."},
+      {"tag": "charge", "required": false, "values": ["0", "1", "-1"], "depends": [], "description": "The type of particle to emit from the source, as defined by the charge. Use 0 for photons, -1 for electrons and 1 for positrons. Defaults to 0."},
       {"tag": "activity", "required": false, "values": [], "depends": [], "description": "The total activity of mixture, assumed constant."},
       {"tag": "experiment time", "required": false, "values": [], "depends": [], "description": "Time length of the experiment. Depending on the activity and decay half-life, decays sampled to occur after the experiment duration are discarded."},
       {"tag": "base source", "required": true, "values": [], "depends": [], "description": "The name of another source you have defined, that specifies the spatial distribution (e.g. an isotropic source)."}],
@@ -1518,7 +1526,7 @@
       {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "rectangle", "required": true, "values": [], "depends": [], "description": "Two 2D coordinates to define a rectangle: x1 y1 x2 y2. By default these are in the x-y plane at z=0; use a transformation to adjust."},
       {"tag": "inner rectangle", "required": false, "values": [], "depends": [], "description": "Two 2D coordinates to define an inner rectangle, and create a 'rectangular ring': xp1 yp1 xp2 yp2"}],
      "blocks": [
@@ -1583,7 +1591,7 @@
         {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
         {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
         {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-        {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."}],
+        {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
        "blocks": [
         {"title": "transformation", "depends": [],
          "inputs": [
@@ -1624,13 +1632,13 @@
     {"title": "shape", "depends": [],
      "inputs": [
       {"tag": "name", "required": false, "values": [], "depends": [], "description": "The user-declared name of this shape."},
-      {"tag": "library", "required": false, "values": ["egs_cylinder_shape"], "depends": [{"input": "type", "value": "", "not": true}], "description": "The type of shape, loaded by shared library in egs++/dso."},
+      {"tag": "library", "required": false, "values": ["egs_sphere_shape"], "depends": [{"input": "type", "value": "", "not": true}], "description": "The type of shape, loaded by shared library in egs++/dso."},
       {"tag": "type", "required": false, "values": ["point", "box", "sphere", "cylinder"], "depends": [{"input": "library", "value": "", "not": true}], "description": "The type of shape - this input includes only a small set of simple shapes. For more options, use the 'library' input instead."},
       {"tag": "position", "required": true, "values": [], "depends": [{"input": "type", "value": "point", "not": false}], "description": "The x, y, z position that the source will emit particles from."},
       {"tag": "box size", "required": true, "values": [], "depends": [{"input": "type", "value": "box", "not": false}], "description": "The side lengths of the box, in cm. Enter 1 number for a cube, or 3 numbers to denote the x, y, and z side lengths."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "radius", "required": true, "values": [], "depends": [], "description": "The radius of the sphere or cylinder, in cm."},
       {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."}],
      "blocks": [
@@ -1648,7 +1656,8 @@
       {"tag": "set label", "required": false, "values": [], "depends": [], "description": "A name for the label, followed by a list of local region numbers (found by viewing only this geometry). Then use the label name elsewhere in the input file to refer to those regions. E.g. 'set label = myLabel 0 1'"},
       {"tag": "boundary tolerance", "required": false, "values": [], "depends": [], "description": "The distance, in cm, within which a particle is considered to be on a boundary of this geometry. Defaults to the egs++ distance epsilon."},
       {"tag": "radii", "required": true, "values": [], "depends": [], "description": "A list of sphere radii, in increasing order."},
-      {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The position of the middle of the spheres (x, y, z)"}],
+      {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The position of the middle of the spheres (x, y, z)"},
+      {"tag": "type", "required": false, "values": ["shell"], "depends": [], "description": "Set to shell for a hollow spherical shell: the region inside the smallest radius is then outside of the geometry. This needs at least two radii. Omit this input for solid spheres."}],
      "blocks": [
       {"title": "media input", "depends": [],
        "inputs": [
@@ -1666,7 +1675,7 @@
       {"tag": "radius", "required": true, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The radius of the sphere or cylinder, in cm."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The midpoint of the shape, (x y z). Defaults to '0 0 0'."},
       {"tag": "inner radius", "required": true, "values": [], "depends": [], "description": "The inner radius"},
       {"tag": "outer radius", "required": true, "values": [], "depends": [], "description": "The outer radius"},
@@ -1764,7 +1773,7 @@
       {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
       {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
       {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
-      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "axis", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."},
       {"tag": "file name", "required": true, "values": [], "depends": [], "description": "The filename for a binary file that contains sampling probabilities for an XYZ voxel grid. See the documentation for file format details."}],
      "blocks": [
       {"title": "transformation", "depends": [],
