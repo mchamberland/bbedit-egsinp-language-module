@@ -60,3 +60,7 @@ The server then accepts only the inputs of that application, and reports its mis
 It does not check the files of the Mortran user codes, such as `cavrznrc`.
 
 Run the tests with `python3 -m unittest discover tests`.
+
+## License
+
+MIT, see `LICENSE`. The files in `schema/` contain input names and descriptions taken from EGSnrc and egs_brachy, and remain under the licenses of those projects.
