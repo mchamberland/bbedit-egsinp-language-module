@@ -1,14 +1,33 @@
 # bbedit-egsinp-language-module
 
-A BBEdit codeless language module for EGSnrc input files (`.egsinp`, `.geom`, `.shape` and `.source`).
+BBEdit support for EGSnrc input files (`.egsinp`, `.geom`, `.shape` and `.source`): a codeless language module, and a language server.
+
+The module:
 
 - Colors block delimiters, input names, comments (`#`, `!`, `//` and `/* */`) and the names of the egs++ libraries and object types.
 - Folds input blocks, at any nesting level and with any indentation.
 - Lists the blocks in the function menu, with the value of their `name` input if they have one.
 
+The server:
+
+- Marks unbalanced blocks, unknown blocks and inputs, missing required inputs, values that are not allowed, and names of geometries and sources that are not defined.
+- Completes blocks, inputs, values and the names of geometries and sources. It suggests only what fits: the inputs of the block's `library`, and those whose conditions are met. It leaves out the inputs of other applications if the file [names its application](#the-server), or is in a folder such as `egs_brachy`.
+- Describes the input at the cursor.
+
 ## Install
 
-Copy `egsinp.plist` to `~/Library/Application Support/BBEdit/Language Modules/`, replacing any earlier version, then quit and reopen BBEdit.
+Copy `egsinp.plist` to `~/Library/Application Support/BBEdit/Language Modules/`, replacing any earlier version.
+
+For the server, which needs Python 3.8 or later, link it into BBEdit's folder from a clone of this repository:
+
+```
+mkdir -p ~/Library/Application\ Support/BBEdit/Language\ Servers
+ln -s "$PWD/server/egsinp-ls" ~/Library/Application\ Support/BBEdit/Language\ Servers/
+```
+
+Then quit and reopen BBEdit. The module works without the server.
+
+BBEdit 15.5.5 does not show the problems of files in `/tmp`.
 
 ## How it is made
 
@@ -22,4 +41,18 @@ The first line of each schema file says which commits it comes from:
 - `schema/clrp.json`: CLRP fork of EGSnrc, and egs_brachy
 - `schema/nrc.json`: NRC EGSnrc
 
-The schema files have the descriptions, allowed values and dependencies of the inputs too. The module does not use them, but a language server could.
+## The server
+
+`server/egsinp-ls` reads the files in `schema/`, so it follows the definitions too. Where they differ from what the EGSnrc code accepts, `server/egsinp_corrections.py` corrects them.
+
+To check a file for one application, name it in a comment at the top of the file, before the first input:
+
+```
+# application: egs_brachy
+```
+
+The server then accepts only the inputs of that application, and reports its missing inputs too. Without it, the inputs of all applications are accepted.
+
+It does not check the files of the Mortran user codes, such as `cavrznrc`.
+
+Run the tests with `python3 -m unittest discover tests`.

@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Language server for EGSnrc input files. Talks to the editor on the standard
+input and output. Needs Python 3.8 or later, and no other package."""
+import json
+import os
+import queue
+import sys
+import threading
+import traceback
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+SERVER = Path(__file__).resolve().parent
+sys.path.insert(0, str(SERVER))
+
+from egsinp_checks import check  # noqa: E402
+from egsinp_completion import complete, describe  # noqa: E402
+from egsinp_parser import header_application  # noqa: E402
+from egsinp_schema import Schema  # noqa: E402
+
+SEVERITY = {"error": 1, "warning": 2, "information": 3}
+METHOD_NOT_FOUND, INTERNAL_ERROR = -32601, -32603
+
+
+class Text:
+    """Converts between offsets and the positions of the protocol, which count
+    UTF-16 units."""
+
+    def __init__(self, text):
+        self.text = text
+        self.lines = [0]
+        for i, c in enumerate(text):
+            if c == "\n":
+                self.lines.append(i + 1)
+
+    def offset(self, position):
+        if position["line"] >= len(self.lines):
+            return len(self.text)
+        start = offset = self.lines[position["line"]]
+        units = position["character"]
+        while units > 0 and offset < len(self.text) and self.text[offset] != "\n":
+            units -= 2 if ord(self.text[offset]) > 0xFFFF else 1
+            offset += 1
+        return max(start, offset)
+
+    def position(self, offset):
+        low, high = 0, len(self.lines)
+        while high - low > 1:
+            middle = (low + high) // 2
+            low, high = (middle, high) if self.lines[middle] <= offset else (low, middle)
+        before = self.text[self.lines[low]:offset]
+        return {"line": low, "character": len(before.encode("utf-16-le")) // 2}
+
+    def range(self, start, end):
+        return {"start": self.position(start), "end": self.position(end)}
+
+
+def normalize(text):
+    # Same length, so that the offsets do not change
+    return text.replace("\r\n", " \n").replace("\r", "\n")
+
+
+class Server:
+    def __init__(self, source, sink):
+        self.source, self.sink = source, sink
+        self.schema = Schema(SERVER.parent / "schema")
+        self.documents = {}
+        self.changed = set()
+        self.messages = queue.Queue()
+        self.shutdown_requested = False
+
+    def read(self):
+        """Put the messages in the queue, and None at the end."""
+        try:
+            while True:
+                length = None
+                while True:
+                    line = self.source.readline()
+                    if not line:
+                        return
+                    if line in (b"\r\n", b"\n"):
+                        break
+                    name, _, value = line.decode("ascii", "replace").partition(":")
+                    if name.strip().lower() == "content-length":
+                        length = int(value)
+                if length is not None:
+                    self.messages.put(json.loads(self.source.read(length)))
+        except (OSError, ValueError):
+            traceback.print_exc()
+        finally:
+            self.messages.put(None)
+
+    def send(self, message):
+        data = json.dumps({"jsonrpc": "2.0", **message}).encode("utf-8")
+        self.sink.write(b"Content-Length: %d\r\n\r\n" % len(data) + data)
+        self.sink.flush()
+
+    def run(self):
+        threading.Thread(target=self.read, daemon=True).start()
+        while True:
+            # Check the files only when there is nothing else to do, so that
+            # typing fast does not queue up checks
+            if self.changed and self.messages.empty():
+                self.publish(self.changed.pop())
+                continue
+            message = self.messages.get()
+            if message is None or message.get("method") == "exit":
+                return 0 if self.shutdown_requested else 1
+            self.handle(message)
+
+    def handle(self, message):
+        if "method" not in message:
+            return              # an answer: this server does not ask anything
+        method = message["method"].replace("/", "_").replace("$", "")
+        handler = getattr(self, "on_" + method, None)
+        answer = {}
+        try:
+            if handler:
+                answer["result"] = handler(message.get("params") or {})
+            else:
+                answer["error"] = {"code": METHOD_NOT_FOUND, "message": message["method"]}
+        except Exception as error:      # a bug must not stop the server
+            traceback.print_exc()
+            answer = {"error": {"code": INTERNAL_ERROR, "message": str(error)}}
+        if "id" in message:
+            self.send({"id": message["id"], **answer})
+
+    def on_initialize(self, params):
+        return {
+            "capabilities": {
+                "textDocumentSync": {"openClose": True, "change": 1},
+                "completionProvider": {"triggerCharacters": [":", "="]},
+                "hoverProvider": True,
+            },
+            "serverInfo": {"name": "egsinp-ls"},
+        }
+
+    def on_initialized(self, params):
+        pass
+
+    def on_shutdown(self, params):
+        self.shutdown_requested = True
+
+    def on_textDocument_didOpen(self, params):
+        self.update(params["textDocument"]["uri"], params["textDocument"]["text"])
+
+    def on_textDocument_didChange(self, params):
+        self.update(params["textDocument"]["uri"], params["contentChanges"][-1]["text"])
+
+    def on_textDocument_didClose(self, params):
+        uri = params["textDocument"]["uri"]
+        self.documents.pop(uri, None)
+        self.changed.discard(uri)
+        self.send({"method": "textDocument/publishDiagnostics",
+                   "params": {"uri": uri, "diagnostics": []}})
+
+    def update(self, uri, text):
+        self.documents[uri] = Text(normalize(text))
+        self.changed.add(uri)
+
+    @staticmethod
+    def path(uri):
+        return unquote(urlparse(uri).path)
+
+    def publish(self, uri):
+        text = self.documents[uri]
+        try:
+            problems = check(text.text, self.schema, os.path.dirname(self.path(uri)) or ".")
+        except Exception:
+            traceback.print_exc()
+            return
+        self.send({"method": "textDocument/publishDiagnostics", "params": {
+            "uri": uri,
+            "diagnostics": [{"range": text.range(start, end), "severity": SEVERITY[severity],
+                             "source": "egsinp", "message": message}
+                            for start, end, severity, message in problems]}})
+
+    def schema_for(self, uri):
+        """Suggest only the inputs of the application, named at the top of the
+        file or else by the folder that the file is in."""
+        header = header_application(self.documents[uri].text)
+        if header and self.schema.for_application(header[0]):
+            return self.schema.for_application(header[0])
+        for part in Path(self.path(uri)).parts[:-1]:
+            if part in self.schema.applications:
+                return self.schema.for_application(part)
+        return self.schema
+
+    def on_textDocument_completion(self, params):
+        uri = params["textDocument"]["uri"]
+        text = self.documents[uri]
+        offset = text.offset(params["position"])
+        items = complete(text.text, offset, self.schema_for(uri))
+        return {"isIncomplete": False, "items": [
+            {"label": label, "kind": kind, "detail": detail, "documentation": documentation,
+             "filterText": label, "sortText": f"{rank:03d}{label}",
+             "insertTextFormat": 2 if "$0" in new else 1,
+             "textEdit": {"range": text.range(start, offset), "newText": new}}
+            for label, new, start, kind, detail, documentation, rank in items]}
+
+    def on_textDocument_hover(self, params):
+        uri = params["textDocument"]["uri"]
+        text = self.documents[uri]
+        found = describe(text.text, text.offset(params["position"]), self.schema_for(uri))
+        if not found:
+            return None
+        start, end, description = found
+        return {"contents": {"kind": "plaintext", "value": description},
+                "range": text.range(start, end)}
+
+
+if __name__ == "__main__":
+    status = Server(sys.stdin.buffer, sys.stdout.buffer).run()
+    sys.stderr.flush()
+    # Not sys.exit, which would wait for the thread that reads the input
+    os._exit(status)

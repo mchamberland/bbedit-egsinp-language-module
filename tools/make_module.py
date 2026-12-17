@@ -123,6 +123,10 @@ def main():
                           for s in (".egsinp", ".geom", ".shape", ".source")],
         "BBLMKeywordList": [":start", ":stop"] + keywords,
         "BBLMPredefinedNameList": names(),
+        "BBLMLanguageServerInfo": {
+            "ServerCommand": "egsinp-ls",
+            "ServerLanguageID": "egsinp",
+        },
         "Language Features": {
             "Identifier and Keyword Character Class": WORD,
             "Comment Pattern": f"(?mx: {COMMENT} )",

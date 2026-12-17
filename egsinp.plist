@@ -297,6 +297,13 @@
 		<string>EGS_ZPlanes</string>
 		<string>iaea_phsp_source</string>
 	</array>
+	<key>BBLMLanguageServerInfo</key>
+	<dict>
+		<key>ServerCommand</key>
+		<string>egsinp-ls</string>
+		<key>ServerLanguageID</key>
+		<string>egsinp</string>
+	</dict>
 	<key>Language Features</key>
 	<dict>
 		<key>Identifier and Keyword Character Class</key>
