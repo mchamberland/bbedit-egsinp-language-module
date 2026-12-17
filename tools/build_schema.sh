@@ -30,6 +30,10 @@ sed -i '' -E 's/^inline void (setBase[A-Za-z]*Inputs|setShapeInputs)/static void
 
 export cxx tmp egspp
 export flags="-O0 -std=c++14 -w -DOSX -DEXPLICIT_XYZ -DBUILD_APP_LIB -include cstring"
+# As in the Makefile of egs_autoenvelope, which has more inputs with Sobol
+if [ -f "$hen/egs++/geometry/egs_autoenvelope/egs_sobol.cpp" ]; then
+    flags="$flags -DHAS_SOBOL"
+fi
 export includes="$hen/egs++ $hen/lib/$config $hen/cutils $hen/interface $hen/iaea_phsp $hen/egs++/geometry $hen/egs++/geometry/egs_mesh $hen/egs++/geometry/egs_autoenvelope $hen/egs++/geometry/egs_glib"
 compile() {
     local name inc=(-I. -I"$tmp/inc") i

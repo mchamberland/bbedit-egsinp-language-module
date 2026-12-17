@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "server"))
 
-from egsinp_checks import check  # noqa: E402
+from egsinp_checks import check, included_documents  # noqa: E402
 from egsinp_completion import complete, describe  # noqa: E402
 from egsinp_format import FormatError, indent, uses_tabs  # noqa: E402
 from egsinp_navigation import (RenameError, find_definitions, find_references,  # noqa: E402
@@ -252,6 +252,24 @@ class Navigation(unittest.TestCase):
         self.assertEqual([GOOD[a:b] for a, b in places], ["phantom", "phantom"])
         self.assertEqual(len(find_references(GOOD, GOOD.index("phantom"), False)), 1)
         self.assertEqual(find_references(GOOD, GOOD.index("radii")), [])
+
+    def test_name_with_spaces(self):
+        text = GOOD.replace("phantom", "water  box").replace("geometry = water  box",
+                                                             "geometry = water box")
+        self.assertEqual(messages(text), [])
+        places = rename(text, text.index("water"), "test")
+        self.assertEqual([text[a:b] for a, b in places], ["water  box", "water box"])
+        self.assertEqual(messages(text.replace("geometry = water box", "geometry = water")),
+                         ["No geometry is named 'water'"])
+
+    def test_file_included_twice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "a.geom").write_text("include file = c.geom\n")
+            Path(folder, "b.geom").write_text("include file = c.geom\ninclude file = a.geom\n")
+            Path(folder, "c.geom").write_text("include file = b.geom\n")
+            found = included_documents(parse("include file = a.geom\ninclude file = b.geom\n"),
+                                       folder)
+            self.assertEqual([Path(f[0]).name for f in found], ["a.geom", "c.geom", "b.geom"])
 
     def test_kinds_are_separate(self):
         text = (":start source:\n name = a\n:stop source:\n:start geometry:\n name = a\n"

@@ -53,14 +53,17 @@ BLOCK_INPUTS = {
     ],
 }
 
+TRANSFORMATION = {
+    "title": "transformation", "depends": [], "blocks": [],
+    "inputs": [single("translation", "The translation: x, y and z."),
+               single("rotation vector", "A vector that is rotated onto the z axis."),
+               single("rotation", "2 or 3 rotation angles, or 9 values of a rotation matrix.")],
+}
+
 # Blocks that the code reads inside other ones: (library, block) -> blocks
 LIBRARY_BLOCKS = {
-    ("cavity", "calculationgeometry"): [{
-        "title": "transformation", "depends": [], "blocks": [],
-        "inputs": [single("translation", "The translation: x, y and z."),
-                   single("rotation vector", "A vector that is rotated onto the z axis."),
-                   single("rotation", "2 or 3 rotation angles, or 9 values of a rotation matrix.")],
-    }],
+    ("cavity", "calculationgeometry"): [TRANSFORMATION],
+    ("egs_box", "geometry"): [TRANSFORMATION],
 }
 
 # The same, for all the libraries of a kind: kind -> blocks

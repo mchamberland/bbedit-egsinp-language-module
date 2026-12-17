@@ -7,25 +7,32 @@ from egsinp_corrections import KNOWN_BLOCKS, OPEN_VALUES, OTHER_FORMATS
 from egsinp_parser import header_application, key, parse
 from egsinp_schema import LIBRARY_BLOCKS, LOOP_INPUTS, satisfied
 
-# Inputs whose value is the name of other objects: all the words of the value,
-# or only the first or last one
+# Inputs whose value is the name of other objects: "one" name, which can have
+# several words, or a list where "all", the "first" or the "last" word is a name
 REFERENCES = {
     "geometry": {
-        "simulationgeometry": "all", "basegeometry": "all", "inscribedgeometries": "all",
-        "inscribedgeometryname": "all", "geometries": "all", "mygeometry": "all",
-        "sourcegeometries": "all", "phantomgeometries": "all", "subgeometry": "all",
-        "sourceenvelopegeometry": "all", "setgeometry": "last", "dimensions": "all",
-        "geometry": "all", "geometryname": "all", "cavitygeometry": "all",
-        "fdgeometry": "all", "defaultfdgeometry": "all", "correlatedgeometries": "all",
-        "subgeometries": "all", "excludedgeometries": "all", "repeatedgeometry": "all",
-        "childgeometry": "all", "phasespacegeometry": "all", "scoringgeometry": "all",
+        "simulationgeometry": "one", "basegeometry": "one", "inscribedgeometries": "all",
+        "inscribedgeometryname": "one", "geometries": "all", "mygeometry": "one",
+        "sourcegeometries": "all", "phantomgeometries": "all", "subgeometry": "one",
+        "sourceenvelopegeometry": "one", "setgeometry": "last", "dimensions": "all",
+        "geometry": "one", "geometryname": "one", "cavitygeometry": "one",
+        "fdgeometry": "one", "defaultfdgeometry": "one", "correlatedgeometries": "all",
+        "subgeometries": "all", "excludedgeometries": "all", "repeatedgeometry": "one",
+        "childgeometry": "all", "phasespacegeometry": "one", "scoringgeometry": "all",
         "axcalculation": "all", "inscribegeometry": "first", "inscribeinregions": "first",
-        "voxelizegeometry": "first", "phantomname": "all", "phantomfile": "first",
+        "voxelizegeometry": "one", "phantomname": "one", "phantomfile": "first",
         "outputvolumecorrectionfilesforphantoms": "all", "currentresultphantomregion": "first",
     },
-    "source": {"simulationsource": "all", "basesource": "all", "sourcename": "all",
+    "source": {"simulationsource": "one", "basesource": "one", "sourcename": "one",
                "sourcenames": "all"},
 }
+
+
+def whole_name(single):
+    """The value as a single name: a list with (name, start, end), or an empty
+    one. EGSnrc joins the words of a name with single spaces."""
+    words = single.words()
+    return [(" ".join(w[0] for w in words), words[0][1], words[-1][2])] if words else []
 
 
 def references(document):
@@ -37,7 +44,8 @@ def references(document):
                 which = tags.get(key(single.tag))
                 if which:
                     words = single.words()
-                    chosen = {"all": words, "first": words[:1], "last": words[-1:]}[which]
+                    chosen = {"one": whole_name(single), "all": words, "first": words[:1],
+                              "last": words[-1:]}[which]
                     for word, start, end in chosen:
                         yield kind, word, start, end
 
@@ -47,8 +55,9 @@ def definitions(document):
     The ones in an input loop can contain loop variables."""
     for block in document.root.walk():
         single = block.get("name")
-        if key(block.title) in REFERENCES and single and single.value:
-            yield key(block.title), single.value, single.value_start, single.value_end
+        if key(block.title) in REFERENCES and single:
+            for name, start, end in whole_name(single):
+                yield key(block.title), name, start, end
 
 
 def defined_names(document):
@@ -68,25 +77,32 @@ def include_path(value, folder):
     return os.path.normpath(os.path.join(folder, os.path.expanduser(os.path.expandvars(path))))
 
 
-def included_documents(document, folder, seen=frozenset()):
-    """The files included by a file, directly or not: (path, text, document).
-    The text and document of a file that cannot be read are None."""
-    for block in document.root.walk():
-        for single in block.inputs:
-            if key(single.tag) != "includefile":
-                continue
-            path = include_path(single.value, folder)
-            if os.path.realpath(path) in seen:
-                continue
-            try:
-                with open(path, encoding="utf-8", errors="replace") as f:
-                    text = f.read()
-            except (OSError, ValueError):
-                yield path, None, None
-                continue
-            other = parse(text)
-            yield path, text, other
-            yield from included_documents(other, folder, seen | {os.path.realpath(path)})
+def included_documents(document, folder):
+    """The files included by a file, directly or not, each of them once:
+    (path, text, document). The text and document of a file that cannot be
+    read are None."""
+    seen = set()
+
+    def walk(current):
+        for block in current.root.walk():
+            for single in block.inputs:
+                if key(single.tag) != "includefile":
+                    continue
+                path = include_path(single.value, folder)
+                if os.path.realpath(path) in seen:
+                    continue
+                seen.add(os.path.realpath(path))
+                try:
+                    with open(path, encoding="utf-8", errors="replace") as f:
+                        text = f.read()
+                except (OSError, ValueError):
+                    yield path, None, None
+                    continue
+                other = parse(text)
+                yield path, text, other
+                yield from walk(other)
+
+    yield from walk(document)
 
 
 def included_names(document, folder):
