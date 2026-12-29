@@ -39,6 +39,8 @@
 	<array>
 		<string>:start</string>
 		<string>:stop</string>
+		<string>:start absolute dose:</string>
+		<string>:stop absolute dose:</string>
 		<string>:start attenuation plane:</string>
 		<string>:stop attenuation plane:</string>
 		<string>:start ausgab object:</string>
@@ -153,6 +155,8 @@
 		<string>:stop source:</string>
 		<string>:start source coordinate transform:</string>
 		<string>:stop source coordinate transform:</string>
+		<string>:start source data:</string>
+		<string>:stop source data:</string>
 		<string>:start source definition:</string>
 		<string>:stop source definition:</string>
 		<string>:start source inputs:</string>
@@ -171,6 +175,8 @@
 		<string>:stop spectrum scoring options:</string>
 		<string>:start target shape:</string>
 		<string>:stop target shape:</string>
+		<string>:start tg43 data:</string>
+		<string>:stop tg43 data:</string>
 		<string>:start transformation:</string>
 		<string>:stop transformation:</string>
 		<string>:start transformations:</string>
@@ -314,7 +320,7 @@
 		<key>Comment Pattern</key>
 		<string>(?mx: (?:\#|!|//).*$ | /\*(?s:.*?)\*/ )</string>
 		<key>String Pattern</key>
-		<string>(?imx: ^[ \t]*+[^\s:=\#!/][^=\n\#!:]*(?==) | ^[ \t]++ | (?&lt;=:start|:stop)[ \t]++(?!(?:attenuation\ plane|ausgab\ object|bounding\ shape|calculation\ geometry|cavity\ positioning\ uncertainty|cbct\ setup|ct\ data\ inputs|energy\ grid|extra\ volume\ correction|fluence\ scoring|geometry|geometry\ definition|geometry\ tester|howfar\ test|hownear\ test|hvl\ scoring|input\ loop|inscribed\ geometries|inscribed\ geometry|inside\ test|isocenter\ positioning\ uncertainty|kerma\ scoring|layer|mc\ transport\ parameter|mc\ transport\ parameters|media\ definition|media\ input|monte\ carlo\ inputs|motion|muen\ data\ inputs|muen\ for\ medium|octree\ box|output\ dose\ file|output\ options|output\ spectrum|particle\ recycling|pdis\ corrector\ setup|phantom\ region\ volumes|photon\ cross\ section\ inputs|phsp\ scoring|planar\ scoring|range\ rejection|rdis\ splitter\ setup|recycling\ inputs|region\ discovery|replica|rng\ definition|rotation|run\ control|run\ mode|run\ mode\ inputs|scan\ output|scoring\ options|shape|smoothing\ options|source|source\ coordinate\ transform|source\ definition|source\ inputs|source\ overlap\ check|source\ shape|source\ volume\ correction|spectrum|spectrum\ scoring|spectrum\ scoring\ options|target\ shape|transformation|transformations|translation|variance\ reduction|view\ control|volume\ correction|volume\ correction\ from\ file|volume\ correction\ inputs|volumetric\ scoring):) | [ \t]++(?![^:=\n\#!]*:) )</string>
+		<string>(?imx: ^[ \t]*+[^\s:=\#!/][^=\n\#!:]*(?==) | ^[ \t]++ | (?&lt;=:start|:stop)[ \t]++(?!(?:absolute\ dose|attenuation\ plane|ausgab\ object|bounding\ shape|calculation\ geometry|cavity\ positioning\ uncertainty|cbct\ setup|ct\ data\ inputs|energy\ grid|extra\ volume\ correction|fluence\ scoring|geometry|geometry\ definition|geometry\ tester|howfar\ test|hownear\ test|hvl\ scoring|input\ loop|inscribed\ geometries|inscribed\ geometry|inside\ test|isocenter\ positioning\ uncertainty|kerma\ scoring|layer|mc\ transport\ parameter|mc\ transport\ parameters|media\ definition|media\ input|monte\ carlo\ inputs|motion|muen\ data\ inputs|muen\ for\ medium|octree\ box|output\ dose\ file|output\ options|output\ spectrum|particle\ recycling|pdis\ corrector\ setup|phantom\ region\ volumes|photon\ cross\ section\ inputs|phsp\ scoring|planar\ scoring|range\ rejection|rdis\ splitter\ setup|recycling\ inputs|region\ discovery|replica|rng\ definition|rotation|run\ control|run\ mode|run\ mode\ inputs|scan\ output|scoring\ options|shape|smoothing\ options|source|source\ coordinate\ transform|source\ data|source\ definition|source\ inputs|source\ overlap\ check|source\ shape|source\ volume\ correction|spectrum|spectrum\ scoring|spectrum\ scoring\ options|target\ shape|tg43\ data|transformation|transformations|translation|variance\ reduction|view\ control|volume\ correction|volume\ correction\ from\ file|volume\ correction\ inputs|volumetric\ scoring):) | [ \t]++(?![^:=\n\#!]*:) )</string>
 		<key>Function Pattern</key>
 		<string>(?imx:
     (?=

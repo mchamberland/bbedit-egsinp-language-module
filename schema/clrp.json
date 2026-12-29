@@ -1,4 +1,4 @@
-{"source": "EGSnrc_CLRP PR 47 7da7aa152, egs_brachy PR 154 e637b8a8b", "sections": [
+{"source": "EGSnrc_CLRP 1d041a5e, egs_brachy 5e0bf844", "sections": [
   {"library": "common", "kind": "common", "blocks": [
     {"title": "MC transport parameter", "depends": [],
      "inputs": [
@@ -48,6 +48,7 @@
       {"tag": "max cpu hours allowed", "required": false, "values": [], "depends": [], "description": "The number hours after which the simulation will be haulted. Defaults to -1, which is no limit."},
       {"tag": "statistical accuracy sought", "required": false, "values": [], "depends": [], "description": "The statistical uncertainty for a particular quantity of interest, below which the simulation will be haulted. Note that the quantity must be defined by the application (e.g. the cavity dose in egs_chamber), and in general is undefined (e.g. this input does nothing for egs_app)."},
       {"tag": "geometry error limit", "required": false, "values": [], "depends": [], "description": "The number of geometry errors that will be allowed to occur, before haulting the simulation. Defaults to 0."},
+      {"tag": "store geometry steps", "required": false, "values": ["no", "yes"], "depends": [], "description": "Whether to keep the last geometry steps, which are printed when a geometry error occurs. A step is stored at every boundary check, so this slows down the simulation; turn it on to investigate a geometry error. Defaults to no."},
       {"tag": "calculation", "required": false, "values": ["first", "resume", "analyze", "combine"], "depends": [], "description": "The calculation type: first (default, runs a new simulation), resume (continue a crashed simulation), analyze (prints results), combine (combines results from a parallel run). Defaults to 'first'."},
       {"tag": "rco type", "required": false, "values": ["simple", "uniform", "balanced"], "depends": [], "description": "The type of run control object to use for parallel runs: simple (each job runs ncase divided by the number of jobs, with no communication between jobs), uniform (as simple, but the last job can combine the results when all jobs are done) or balanced (jobs share the histories through a job control file in the user code directory). Defaults to balanced."},
       {"tag": "interval wait time", "required": false, "values": [], "depends": [], "description": "For the uniform run control object, the time in ms to wait between checks that all parallel jobs have completed. Defaults to 1000."},
@@ -268,6 +269,26 @@
         {"tag": "rotation vector", "required": false, "values": [], "depends": [{"input": "rotation", "value": "", "not": true}], "description": "Defines a rotation which, when applied to the 3D vector defined by this input, transforms it into a vector along the positive z-axis."},
         {"tag": "rotation", "required": false, "values": [], "depends": [{"input": "rotation vector", "value": "", "not": true}], "description": "2, 3 or 9 floating point numbers define a rotation. See the documentation for details."}],
        "blocks": []}]}]},
+  {"library": "egs_box_shape", "kind": "library", "blocks": [
+    {"title": "shape", "depends": [],
+     "inputs": [
+      {"tag": "name", "required": false, "values": [], "depends": [], "description": "The user-declared name of this shape."},
+      {"tag": "library", "required": false, "values": ["egs_box_shape"], "depends": [{"input": "type", "value": "", "not": true}], "description": "The type of shape, loaded by shared library in egs++/dso."},
+      {"tag": "type", "required": false, "values": ["point", "box", "sphere", "cylinder"], "depends": [{"input": "library", "value": "", "not": true}], "description": "The type of shape - this input includes only a small set of simple shapes. For more options, use the 'library' input instead."},
+      {"tag": "position", "required": true, "values": [], "depends": [{"input": "type", "value": "point", "not": false}], "description": "The x, y, z position that the source will emit particles from."},
+      {"tag": "radius", "required": true, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The radius of the sphere or cylinder, in cm."},
+      {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
+      {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
+      {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
+      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "box size", "required": false, "values": [], "depends": [], "description": "One or three numbers. The sidelength for a cube, or the x, y and z sidelengths."}],
+     "blocks": [
+      {"title": "transformation", "depends": [],
+       "inputs": [
+        {"tag": "translation", "required": false, "values": [], "depends": [], "description": "The x, y, z translation offsets in cm."},
+        {"tag": "rotation vector", "required": false, "values": [], "depends": [{"input": "rotation", "value": "", "not": true}], "description": "Defines a rotation which, when applied to the 3D vector defined by this input, transforms it into a vector along the positive z-axis."},
+        {"tag": "rotation", "required": false, "values": [], "depends": [{"input": "rotation vector", "value": "", "not": true}], "description": "2, 3 or 9 floating point numbers define a rotation. See the documentation for details."}],
+       "blocks": []}]}]},
   {"library": "egs_brachy", "kind": "application", "blocks": [
     {"title": "run control", "depends": [],
      "inputs": [
@@ -437,11 +458,20 @@
       {"tag": "output volume correction files for phantoms", "required": false, "values": [], "depends": [], "description": "The names of the phantoms to write a file of corrected region volumes for."},
       {"tag": "volume correction file format", "required": false, "values": ["text", "gzip"], "depends": [], "description": "Whether the volume correction files are written as text or gzipped. Defaults to text."},
       {"tag": "record initial particle positions", "required": false, "values": [], "depends": [], "description": "The number of initial particle positions to write to a .pinit file. Defaults to 0."},
+      {"tag": "output metadata files", "required": false, "values": ["yes", "no"], "depends": [], "description": "Whether to write a JSON file beside each output file except the egsdat file, which describes the file and the run that it comes from. Defaults to yes."},
       {"tag": "current result phantom region", "required": false, "values": [], "depends": [], "description": "The phantom name and region number used for the result shown after each batch and for the statistical accuracy sought. Defaults to region 0 of the first phantom."},
       {"tag": "dose scaling factor", "required": false, "values": [], "depends": [], "description": "A constant factor applied to all the dose files. Defaults to 1."},
       {"tag": "scale xcc", "required": false, "values": [], "depends": [], "description": "A medium name and a factor to scale its xcc (multiple scattering) parameter by. This input can be repeated."},
       {"tag": "scale bc", "required": false, "values": [], "depends": [], "description": "A medium name and a factor to scale its bc (multiple scattering) parameter by. This input can be repeated."}],
      "blocks": [
+      {"title": "absolute dose", "depends": [],
+       "inputs": [
+        {"tag": "air kerma strength", "required": true, "values": [], "depends": [], "description": "The air-kerma strength, in U, of the source with the largest weight at the start of the treatment."},
+        {"tag": "treatment time", "required": true, "values": [], "depends": [], "description": "One of: permanent; dwell times (superposition mode, with the source weights as dwell times in seconds); or a number followed by a unit (s, min, h or d)."},
+        {"tag": "air kerma per history", "required": false, "values": [], "depends": [], "description": "The air-kerma strength per history of the source, in Gy cm^2. Defaults to the value in the source data block of the source model."},
+        {"tag": "half-life", "required": false, "values": [], "depends": [], "description": "The half-life of the nuclide, followed by an optional unit (s, min, h, d or y; d if left out). Defaults to the value for the nuclide of the source model in the half-life file."},
+        {"tag": "half-life file", "required": false, "values": [], "depends": [], "description": "The path to a file of half-lives. Defaults to $EGS_HOME/egs_brachy/lib/nuclides/half_lives.dat."}],
+       "blocks": []},
       {"title": "muen for medium", "depends": [],
        "inputs": [
         {"tag": "transport medium", "required": true, "values": [], "depends": [], "description": "The name of a medium that particles are transported in."},
@@ -482,7 +512,8 @@
       {"title": "particle recycling", "depends": [],
        "inputs": [
         {"tag": "times to reuse recycled particles", "required": false, "values": [], "depends": [], "description": "The number of times a particle escaping the source is reused at each source location. Defaults to 1."},
-        {"tag": "rotate recycled particles", "required": false, "values": ["yes", "no"], "depends": [], "description": "Whether each reused particle is rotated by a random angle about the z-axis. Enforced when particles are reused more than once. Defaults to no."}],
+        {"tag": "rotate recycled particles", "required": false, "values": ["yes", "no"], "depends": [], "description": "Whether each reused particle is rotated by a random angle about the z-axis. Enforced when particles are reused more than once. Defaults to no."},
+        {"tag": "allow asymmetric source", "required": false, "values": ["yes", "no"], "depends": [], "description": "Whether recycled particles can be rotated if the source geometries are not symmetric about the z-axis. The dose is then an average over all angles of the source. Defaults to no: the simulation stops."}],
        "blocks": []}]},
     {"title": "rng definition", "depends": [],
      "inputs": [
@@ -902,8 +933,28 @@
       {"title": "layer", "depends": [],
        "inputs": [
         {"tag": "thickness", "required": true, "values": [], "depends": [], "description": "The thickness of the layer"},
-        {"tag": "top radii", "required": false, "values": [], "depends": [], "description": "1 (outer radius, inner radius assumed to be 0) or 2 (outer and inner radius) inputs, only required for top layer"},
-        {"tag": "bottom radii", "required": true, "values": [], "depends": [], "description": "1 (outer radius, inner radius assumed to be 0) or 2 (outer and inner radius) inputs"}],
+        {"tag": "top radii", "required": false, "values": [], "depends": [], "description": "Enter the outer radius alone (inner radius zero) or the inner and outer radius, in that order. If omitted after the first layer, use the previous bottom radii."},
+        {"tag": "bottom radii", "required": true, "values": [], "depends": [], "description": "Enter the outer radius alone (inner radius zero) or the inner and outer radius, in that order."}],
+       "blocks": []}]}]},
+  {"library": "egs_cylinder_shape", "kind": "library", "blocks": [
+    {"title": "shape", "depends": [],
+     "inputs": [
+      {"tag": "name", "required": false, "values": [], "depends": [], "description": "The user-declared name of this shape."},
+      {"tag": "library", "required": false, "values": ["egs_cylinder_shape"], "depends": [{"input": "type", "value": "", "not": true}], "description": "The type of shape, loaded by shared library in egs++/dso."},
+      {"tag": "type", "required": false, "values": ["point", "box", "sphere", "cylinder"], "depends": [{"input": "library", "value": "", "not": true}], "description": "The type of shape - this input includes only a small set of simple shapes. For more options, use the 'library' input instead."},
+      {"tag": "position", "required": true, "values": [], "depends": [{"input": "type", "value": "point", "not": false}], "description": "The x, y, z position that the source will emit particles from."},
+      {"tag": "box size", "required": true, "values": [], "depends": [{"input": "type", "value": "box", "not": false}], "description": "The side lengths of the box, in cm. Enter 1 number for a cube, or 3 numbers to denote the x, y, and z side lengths."},
+      {"tag": "radius", "required": true, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The radius of the sphere or cylinder, in cm."},
+      {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
+      {"tag": "height", "required": true, "values": [], "depends": [], "description": "The height of the cylinder, in cm."},
+      {"tag": "phi range", "required": false, "values": [], "depends": [], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
+      {"tag": "axis", "required": false, "values": [], "depends": [], "description": "A unit vector that defines the axis of the cylinder. Defaults to the z-axis."}],
+     "blocks": [
+      {"title": "transformation", "depends": [],
+       "inputs": [
+        {"tag": "translation", "required": false, "values": [], "depends": [], "description": "The x, y, z translation offsets in cm."},
+        {"tag": "rotation vector", "required": false, "values": [], "depends": [{"input": "rotation", "value": "", "not": true}], "description": "Defines a rotation which, when applied to the 3D vector defined by this input, transforms it into a vector along the positive z-axis."},
+        {"tag": "rotation", "required": false, "values": [], "depends": [{"input": "rotation vector", "value": "", "not": true}], "description": "2, 3 or 9 floating point numbers define a rotation. See the documentation for details."}],
        "blocks": []}]}]},
   {"library": "egs_cylinders", "kind": "library", "blocks": [
     {"title": "geometry", "depends": [],
@@ -1857,6 +1908,26 @@
         {"tag": "set B scaling", "required": false, "values": [], "depends": [], "description": "2 or 3 numbers defining a factor for the magnetic field in a region or range of regions. For 2: region #, factor. For 3: start region, stop region, factor."},
         {"tag": "B scaling reference density", "required": false, "values": [], "depends": [], "description": "The reference mass density in g/cm3 to scale the magnetic field with the mass density of each region."}],
        "blocks": []}]}]},
+  {"library": "egs_point_shape", "kind": "library", "blocks": [
+    {"title": "shape", "depends": [],
+     "inputs": [
+      {"tag": "name", "required": false, "values": [], "depends": [], "description": "The user-declared name of this shape."},
+      {"tag": "library", "required": false, "values": ["egs_point_shape"], "depends": [{"input": "type", "value": "", "not": true}], "description": "The type of shape, loaded by shared library in egs++/dso."},
+      {"tag": "type", "required": false, "values": ["point", "box", "sphere", "cylinder"], "depends": [{"input": "library", "value": "", "not": true}], "description": "The type of shape - this input includes only a small set of simple shapes. For more options, use the 'library' input instead."},
+      {"tag": "box size", "required": true, "values": [], "depends": [{"input": "type", "value": "box", "not": false}], "description": "The side lengths of the box, in cm. Enter 1 number for a cube, or 3 numbers to denote the x, y, and z side lengths."},
+      {"tag": "radius", "required": true, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The radius of the sphere or cylinder, in cm."},
+      {"tag": "midpoint", "required": false, "values": [], "depends": [{"input": "type", "value": "sphere", "not": false}, {"input": "type", "value": "cylinder", "not": false}], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."},
+      {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
+      {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
+      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "position", "required": true, "values": [], "depends": [], "description": "The x, y, z position that the source will emit particles from."}],
+     "blocks": [
+      {"title": "transformation", "depends": [],
+       "inputs": [
+        {"tag": "translation", "required": false, "values": [], "depends": [], "description": "The x, y, z translation offsets in cm."},
+        {"tag": "rotation vector", "required": false, "values": [], "depends": [{"input": "rotation", "value": "", "not": true}], "description": "Defines a rotation which, when applied to the 3D vector defined by this input, transforms it into a vector along the positive z-axis."},
+        {"tag": "rotation", "required": false, "values": [], "depends": [{"input": "rotation vector", "value": "", "not": true}], "description": "2, 3 or 9 floating point numbers define a rotation. See the documentation for details."}],
+       "blocks": []}]}]},
   {"library": "egs_point_source", "kind": "library", "blocks": [
     {"title": "source", "depends": [],
      "inputs": [
@@ -2178,6 +2249,26 @@
         {"tag": "set relative density", "required": false, "values": [], "depends": [], "description": "2 or 3 numbers defining the mass density of a region or range of regions relative to the density of the medium. For 2: region #, relative density. For 3: start region, stop region, relative density."},
         {"tag": "set B scaling", "required": false, "values": [], "depends": [], "description": "2 or 3 numbers defining a factor for the magnetic field in a region or range of regions. For 2: region #, factor. For 3: start region, stop region, factor."},
         {"tag": "B scaling reference density", "required": false, "values": [], "depends": [], "description": "The reference mass density in g/cm3 to scale the magnetic field with the mass density of each region."}],
+       "blocks": []}]}]},
+  {"library": "egs_sphere_shape", "kind": "library", "blocks": [
+    {"title": "shape", "depends": [],
+     "inputs": [
+      {"tag": "name", "required": false, "values": [], "depends": [], "description": "The user-declared name of this shape."},
+      {"tag": "library", "required": false, "values": ["egs_sphere_shape"], "depends": [{"input": "type", "value": "", "not": true}], "description": "The type of shape, loaded by shared library in egs++/dso."},
+      {"tag": "type", "required": false, "values": ["point", "box", "sphere", "cylinder"], "depends": [{"input": "library", "value": "", "not": true}], "description": "The type of shape - this input includes only a small set of simple shapes. For more options, use the 'library' input instead."},
+      {"tag": "position", "required": true, "values": [], "depends": [{"input": "type", "value": "point", "not": false}], "description": "The x, y, z position that the source will emit particles from."},
+      {"tag": "box size", "required": true, "values": [], "depends": [{"input": "type", "value": "box", "not": false}], "description": "The side lengths of the box, in cm. Enter 1 number for a cube, or 3 numbers to denote the x, y, and z side lengths."},
+      {"tag": "height", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The height of the cylinder, in cm."},
+      {"tag": "phi range", "required": false, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "The minimum and maximum phi values, in degrees. This allows you restrict the cylinder to a shape like a slice of pie!"},
+      {"tag": "axis", "required": true, "values": [], "depends": [{"input": "type", "value": "cylinder", "not": false}], "description": "A unit vector that defines the axis of the cylinder."},
+      {"tag": "radius", "required": true, "values": [], "depends": [], "description": "The radius of the sphere or cylinder, in cm."},
+      {"tag": "midpoint", "required": false, "values": [], "depends": [], "description": "The x, y and z coordinates of the midpoint of the sphere or cylinder, in cm. Defaults to 0, 0, 0."}],
+     "blocks": [
+      {"title": "transformation", "depends": [],
+       "inputs": [
+        {"tag": "translation", "required": false, "values": [], "depends": [], "description": "The x, y, z translation offsets in cm."},
+        {"tag": "rotation vector", "required": false, "values": [], "depends": [{"input": "rotation", "value": "", "not": true}], "description": "Defines a rotation which, when applied to the 3D vector defined by this input, transforms it into a vector along the positive z-axis."},
+        {"tag": "rotation", "required": false, "values": [], "depends": [{"input": "rotation vector", "value": "", "not": true}], "description": "2, 3 or 9 floating point numbers define a rotation. See the documentation for details."}],
        "blocks": []}]}]},
   {"library": "egs_spheres", "kind": "library", "blocks": [
     {"title": "geometry", "depends": [],

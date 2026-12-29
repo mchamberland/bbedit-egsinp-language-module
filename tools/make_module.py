@@ -20,14 +20,15 @@ WORD = "A-Za-z0-9_: "
 EXTRA_NAMES = {"EGS_cSpheres", "egs_point_shape"}
 
 # Blocks without a definition, or whose title in the definitions is a
-# placeholder. From the first version of this module, made by hand.
+# placeholder. From the first version of this module, made by hand, except
+# "source data" and "tg43 data", which egs_brachy reads in geometries.
 EXTRA_TITLES = {
     "bounding shape", "CT data inputs", "geometry tester", "hownear test",
     "howfar test", "input loop", "inscribed geometries", "inside test",
     "MC transport parameters", "Monte Carlo inputs", "muen data inputs",
     "photon cross section inputs", "recycling inputs", "run mode inputs",
-    "source inputs", "spectrum scoring options", "view control",
-    "volume correction inputs",
+    "source data", "source inputs", "spectrum scoring options", "tg43 data",
+    "view control", "volume correction inputs",
 }
 PLACEHOLDER_TITLES = {"myMediumName"}
 

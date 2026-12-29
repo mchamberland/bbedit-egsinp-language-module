@@ -80,6 +80,41 @@ KIND_BLOCKS = {
     }],
 }
 
+# Blocks that one application reads in any geometry: application -> blocks. They
+# are also at the top of a file that is included in a geometry. The ones of
+# egs_brachy are defined in its input_check.cpp.
+GEOMETRY_BLOCKS = {
+    "egs_brachy": [{
+        "title": "source data", "depends": [], "blocks": [],
+        "inputs": [single("nuclide", "The radionuclide of the source model, e.g. Ir-192."),
+                   single("air kerma per history", "The air-kerma strength per history of the"
+                          " source model, in Gy cm^2."),
+                   single("air kerma spectrum", "The spectrum file that the air kerma per history"
+                          " was calculated with.")],
+    }, {
+        "title": "tg43 data", "depends": [], "blocks": [],
+        "inputs": [single("source type", "The geometry function of the TG-43 formalism for the"
+                          " source model.", ["line", "point"]),
+                   single("active length", "The active length of the source model, in cm, for the"
+                          " line-source geometry function."),
+                   single("source radius", "The outer radius of the source model, in cm."),
+                   single("source zmin", "The lowest z of the source model, in cm."),
+                   single("source zmax", "The highest z of the source model, in cm."),
+                   single("orientation", "Whether the polar angle of the TG-43 formalism is measured"
+                          " from the positive or from the negative z axis.",
+                          ["positive", "negative"]),
+                   single("energy range", "Whether the TG-43 parameters are calculated with the"
+                          " set-up for low-energy or for high-energy sources.", ["low", "high"]),
+                   single("electron transport", "Whether the TG-43 parameters are calculated with"
+                          " electron transport and energy deposition scoring, as for Co-60 sources."
+                          " Defaults to no.", ["yes", "no"]),
+                   single("reference angle", "The polar angle of the reference point, in degrees."
+                          " Defaults to 90."),
+                   single("reference radius", "The distance of the reference point, in cm."
+                          " Defaults to 1.")],
+    }],
+}
+
 # Blocks that programs read, but that have no definition
 KNOWN_BLOCKS = {"viewcontrol", "geometrytester"}
 
@@ -87,6 +122,12 @@ KNOWN_BLOCKS = {"viewcontrol", "geometrytester"}
 # files. Their inputs have no definitions.
 OTHER_FORMATS = {"geometricalinputs", "i/ocontrol", "montecarloinputs", "egs-mggeometry",
                  "runmodeinputs", "sourceinputs", "ctdatainputs", "plotcontrol"}
+
+
+def geometry_blocks(application=None):
+    """The blocks that an application, or any of them, reads in a geometry."""
+    return [deepcopy(block) for name, blocks in GEOMETRY_BLOCKS.items()
+            if application in (None, name) for block in blocks]
 
 
 def correct(section, block, application=None, top=True):
@@ -108,6 +149,8 @@ def correct(section, block, application=None, top=True):
                         if key(b["title"]) not in titles]
     if section["kind"] == "library" and top:
         block["blocks"] += deepcopy(KIND_BLOCKS.get(title, []))
+        if title == "geometry":
+            block["blocks"] += geometry_blocks(application)
     for child in block["blocks"]:
         # addRngDefinitionBlock adds the inputs to the block around the one
         # that it creates

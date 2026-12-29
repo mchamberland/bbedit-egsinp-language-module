@@ -137,6 +137,17 @@ class Checks(unittest.TestCase):
         :stop replica:"""
         self.assertEqual(messages(GOOD.replace("radii = 0.5", new)), [])
 
+    def test_shape_libraries(self):
+        text = """:start shape:
+ library = egs_cylinder_shape
+ radius = 0.04
+ height = 0.45
+:stop shape:
+"""
+        self.assertEqual(messages(text), [])
+        self.assertEqual(messages(text.replace(" height = 0.45\n", "")),
+                         ["Missing input 'height' in 'shape'"])
+
     def test_other_formats(self):
         self.assertEqual(messages(":start I/O control:\n foo = 1\n:stop I/O control:\n"), [])
 
@@ -153,6 +164,55 @@ class Application(unittest.TestCase):
         found = messages("# application: egs_chamber\n" + self.BODY)
         self.assertEqual(len(found), 1)
         self.assertIn("Unknown input 'source envelope geometry'", found[0])
+
+    def test_egs_brachy_inputs(self):
+        text = """# application: egs_brachy
+:start run control:
+    ncase = 1
+    store geometry steps = yes
+:stop run control:
+:start scoring options:
+    output metadata files = no
+    :start absolute dose:
+        air kerma strength = 1
+        treatment time = permanent
+    :stop absolute dose:
+:stop scoring options:
+:start variance reduction:
+    :start particle recycling:
+        times to reuse recycled particles = 1
+        rotate recycled particles = yes
+        allow asymmetric source = yes
+    :stop particle recycling:
+:stop variance reduction:
+"""
+        self.assertEqual(messages(text), [])
+        self.assertEqual(messages(text.replace("        treatment time = permanent\n", "")),
+                         ["Missing input 'treatment time' in 'absolute dose'"])
+
+    def test_source_model_data(self):
+        data = """:start source data:
+    nuclide = Co-60
+    air kerma per history = 4.2361E-13
+:stop source data:
+:start tg43 data:
+    source type = line
+    active length = 0.35
+:stop tg43 data:
+"""
+        geometry = ":start geometry:\n library = egs_spheres\n name = a\n radii = 1\n%s:stop geometry:\n"
+        # At the top of a file to include, and in a geometry
+        for text in (data, ":start geometry definition:\n" + geometry % data
+                     + ":stop geometry definition:\n"):
+            self.assertEqual(messages(text), [])
+            self.assertEqual(messages(text.replace("active length", "active lenght")),
+                             ["Unknown input 'active lenght' in 'tg43 data'."
+                              " Closest match: 'active length'"])
+            self.assertEqual(messages(text.replace("= line", "= lines")),
+                             ["'lines' is not one of the values of 'source type': line, point"])
+            # Other applications do not read these blocks
+            found = messages("# application: egs_chamber\n" + text)
+            self.assertEqual(len([m for m in found if m.startswith("Unknown block")]), 2, found)
 
     def test_unknown(self):
         found = messages("# application: egs_brachi\n" + self.BODY)

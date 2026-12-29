@@ -3,7 +3,7 @@ import json
 from copy import copy
 from pathlib import Path
 
-from egsinp_corrections import correct
+from egsinp_corrections import correct, geometry_blocks
 from egsinp_parser import key
 
 # Blocks defined by the library that they name, and the block that holds them
@@ -95,6 +95,9 @@ class Schema:
                 data["inputs"].append({"tag": tag, "required": False, "values": [],
                                        "depends": [], "description": text})
             self.top.setdefault(key(holder), Definition(holder)).add(data)
+        # A file to include in a geometry can have these at the top
+        for data in geometry_blocks(application):
+            self.top.setdefault(key(data["title"]), Definition(data["title"])).add(data)
         self.any_library = {}
         self.combined = {}
         for name, libraries in self.libraries.items():
